@@ -34,17 +34,11 @@ const HTML = path.join(__dirname, "..", "dist", "Rekap Mutasi Bank.html");
     await waitIdle();
     const badges = await page.$$eval(".file .badge", els => els.map(e => e.textContent));
     const summary = await page.textContent("#summary");
-    // mode gabungan (seperti exe)
+    // mode gabungan (seperti exe); nominal berupa angka
     await page.check('input[name="mode"][value="combined"]');
-    await page.uncheck("#opt-numeric");
     const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#btn-download")]);
     const name = dl.suggestedFilename();
     await dl.saveAs(path.join(outDir, `${bank}.xlsx`));
-    // opsi angka
-    await page.check("#opt-numeric");
-    const [dl2] = await Promise.all([page.waitForEvent("download"), page.click("#btn-download")]);
-    await dl2.saveAs(path.join(outDir, `${bank}.numeric.xlsx`));
-    await page.uncheck("#opt-numeric");
     console.log(`${bank}: ${summary.trim()} | badge: ${badges.join(", ")} | unduhan: ${name} | ${Date.now() - t0} ms`);
   }
   // tangkapan layar: kartu pertama dibuka pratinjaunya

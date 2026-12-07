@@ -181,11 +181,6 @@ footer ul { margin: 6px 0 0; padding-left: 20px; }
         <span>Satu file Excel per PDF<small id="mode-separate-desc">Nama Excel mengikuti nama PDF.</small></span>
       </label>
     </div>
-    <label class="check" id="numeric-wrap">
-      <input type="checkbox" id="opt-numeric">
-      <span>Simpan nominal (Mutasi DB, Mutasi CR, Saldo) sebagai angka
-        <small>Exe asli menyimpannya sebagai teks. Centang agar kolom nominal bisa langsung dijumlah di Excel.</small></span>
-    </label>
     <div class="actions">
       <button class="primary" id="btn-download" disabled>Unduh Excel</button>
       <button class="secondary" id="btn-folder" disabled hidden>Simpan ke folder…</button>
@@ -198,8 +193,11 @@ footer ul { margin: 6px 0 0; padding-left: 20px; }
       <summary>Tentang hasil Excel</summary>
       <ul>
         <li><b>BCA, BNI, BRI, Mandiri, Mandiri Kopra</b>: cara membaca PDF disalin persis dari program exe
-          (pdfplumber), jadi isi Excel sama: satu sheet (mis. <i>Mutasi BCA</i>), kolom NAMA FILE, Tanggal, Keterangan,
-          Mutasi, Saldo, dan nama file bawaan <i>Hasil Rekap.xlsx</i>.</li>
+          (pdfplumber), jadi baris dan susunan Excel sama: satu sheet (mis. <i>Mutasi BCA</i>), kolom NAMA FILE, Tanggal,
+          Keterangan, Mutasi, Saldo, dan nama file bawaan <i>Hasil Rekap.xlsx</i>.</li>
+        <li>Bedanya dengan exe: <b>Mutasi DB, Mutasi CR dan Saldo disimpan sebagai angka</b> (seperti Excel UOB), jadi bisa
+          langsung dijumlah dan tampil sesuai format angka Excel di komputer Anda. Nominal yang tidak bisa dibaca sebagai
+          angka dibiarkan berupa teks dan ditandai <b>Perlu dicek</b>.</li>
         <li>PDF yang gagal dibaca exe juga ditandai <b>Gagal</b> di sini dan tidak ikut masuk Excel, sama seperti exe.</li>
         <li><b>Cek saldo</b> (saldo sebelumnya ± mutasi = saldo) hanya ditampilkan di layar sebagai bantuan pengecekan;
           isi Excel tidak diubah.</li>

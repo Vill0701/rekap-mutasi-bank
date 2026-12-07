@@ -25,7 +25,6 @@
   const btnFolder = $("#btn-folder");
   const statusEl = $("#status");
   const combinedName = $("#combined-name");
-  const optNumeric = $("#opt-numeric");
   const bankNote = $("#bank-note");
 
   /**
@@ -40,7 +39,7 @@
 
   // Pilihan langkah 3 disimpan terpisah untuk bank "exe" dan UOB.
   const prefs = {
-    exe: { mode: "combined", name: "Hasil Rekap.xlsx", numeric: false },
+    exe: { mode: "combined", name: "Hasil Rekap.xlsx" },
     uob: { mode: "separate", name: "Rekening Koran UOB.xlsx" },
   };
 
@@ -295,6 +294,16 @@
     } else if (check.checked && check.ok < check.checked) {
       warns.push(`Saldo tidak nyambung di ${check.checked - check.ok} baris (ditandai merah di pratinjau). Cocokkan dengan PDF aslinya.`);
     }
+    const nn = res.nonNumeric || [];
+    if (nn.length) {
+      const ex = nn
+        .slice(0, 3)
+        .map(x => `baris ${x.row + 1} ${x.col}: "${x.text.replace(/\s+/g, " ").trim()}"`)
+        .join("; ");
+      warns.push(
+        `${nn.length} nominal tidak bisa dibaca sebagai angka, jadi di Excel tetap berupa teks (${ex}${nn.length > 3 ? "; …" : ""}).`
+      );
+    }
     if (warns.length) {
       node.append(el("ul", { class: "notes warn" }, warns.map(w => el("li", {}, w))));
     }
@@ -304,7 +313,7 @@
           "div",
           { class: "notes info" },
           "Catatan: menurut perhitungan saldo, isi kolom Mutasi DB dan Mutasi CR tampak tertukar. " +
-            "Ini perilaku bawaan exe, dan Excel tetap dibuat sama persis seperti exe."
+            "Ini perilaku bawaan exe, dan kolom di Excel tetap diisi sama seperti exe."
         )
       );
     }
@@ -564,8 +573,9 @@
           return;
         }
         const check = R.checkSaldo(rows);
-        item.result = { bank, rows, check, totals: R.totals(rows) };
-        item.state = !rows.length || (check.checked && check.ok < check.checked) ? "warn" : "ok";
+        const nonNumeric = R.nonNumericAmounts(rows);
+        item.result = { bank, rows, check, totals: R.totals(rows), nonNumeric };
+        item.state = !rows.length || (check.checked && check.ok < check.checked) || nonNumeric.length ? "warn" : "ok";
         needHint = !rows.length;
       }
     } catch (e) {
@@ -646,9 +656,6 @@
     const p = prefs[bankFamily(bankId)];
     p.mode = document.querySelector('input[name="mode"]:checked')?.value || p.mode;
     p.name = combinedName.value;
-    if (bankFamily(bankId) === "exe") {
-      p.numeric = optNumeric.checked;
-    }
   }
 
   function applyUiPrefs() {
@@ -659,13 +666,11 @@
       radio.checked = true;
     }
     combinedName.value = p.name;
-    $("#numeric-wrap").hidden = fam === "uob";
-    optNumeric.checked = fam === "exe" && !!p.numeric;
     if (fam === "uob") {
       $("#mode-combined-desc").textContent = "Satu sheet per PDF (nama sheet = nama file PDF), plus sheet Ringkasan.";
     } else {
       const cfg = B.BANKS[bankId];
-      $("#mode-combined-desc").textContent = `Sama seperti exe: satu sheet "${cfg.sheet}" berisi transaksi dari semua PDF, berurutan sesuai nama file.`;
+      $("#mode-combined-desc").textContent = `Seperti exe: satu sheet "${cfg.sheet}" berisi transaksi dari semua PDF, berurutan sesuai nama file. Nominal berupa angka.`;
     }
   }
 
@@ -759,18 +764,17 @@
       return uniqueNames(ready.map(i => ({ name: baseName(i) + ".xlsx", kind: "uob", statements: [i.result.stmt] })));
     }
     const cfg = B.BANKS[bankId];
-    const numeric = optNumeric.checked;
     if (mode === "combined") {
       let name = cleanName(combinedName.value) || "Hasil Rekap.xlsx";
       if (!/\.xlsx$/i.test(name)) {
         name += ".xlsx";
       }
-      return [{ name, kind: "bank", cfg, numeric, groups: ready.map(i => ({ rows: i.result.rows })) }];
+      return [{ name, kind: "bank", cfg, groups: ready.map(i => ({ rows: i.result.rows })) }];
     }
     return uniqueNames(
       ready
         .filter(i => i.result.rows.length)
-        .map(i => ({ name: baseName(i) + ".xlsx", kind: "bank", cfg, numeric, groups: [{ rows: i.result.rows }] }))
+        .map(i => ({ name: baseName(i) + ".xlsx", kind: "bank", cfg, groups: [{ rows: i.result.rows }] }))
     );
   }
 
@@ -778,7 +782,7 @@
     const buf =
       out.kind === "uob"
         ? await X.buildExcel(window.ExcelJS, out.statements)
-        : await R.buildExcel(window.ExcelJS, out.cfg, out.groups, { numeric: out.numeric });
+        : await R.buildExcel(window.ExcelJS, out.cfg, out.groups);
     return new Blob([buf], { type: XLSX_TYPE });
   }
 
@@ -947,10 +951,6 @@
       saveStore();
     });
   }
-  optNumeric.addEventListener("change", () => {
-    storeUiPrefs();
-    saveStore();
-  });
 
   // ---------------------------------------------------------------------------------------
   // Mulai

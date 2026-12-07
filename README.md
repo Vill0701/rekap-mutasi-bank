@@ -23,19 +23,23 @@ Mandiri Kopra** dan **UOB** menjadi Excel. Halaman ini menggantikan:
 Cukup bagikan satu file `.html` itu. Tidak perlu Python, tidak perlu internet, dan PDF **tidak di-upload** ke mana
 pun: semua proses berjalan di browser komputer pengguna.
 
-## Hasil sama dengan exe
+## Hasil sama dengan exe, nominal berupa angka
 
 - Cara exe membaca PDF (pdfplumber 0.11.5 / pdfminer.six 20231228) diterjemahkan ke JavaScript, termasuk cara
   pdfminer membaca teks, ukuran huruf, garis, dan tabel. Jadi baris yang terbaca juga sama.
-- Isi Excel sama: nama sheet, judul kolom, nilai (disimpan sebagai teks seperti exe), lebar kolom, dan urutan
-  file (seperti `sorted(folder.rglob("*.pdf"))` di Windows).
+- Susunan Excel sama: nama sheet, judul kolom, isi kolom, lebar kolom, dan urutan file
+  (seperti `sorted(folder.rglob("*.pdf"))` di Windows).
+- Bedanya dengan exe: **Mutasi DB, Mutasi CR dan Saldo ditulis sebagai angka**, seperti Excel UOB, jadi bisa
+  langsung dijumlah. Exe menyimpannya sebagai teks. Format angkanya sama dengan UOB: `#,##0`, atau `#,##0.00` bila
+  ada nominal yang bersen. Excel menampilkannya sesuai pengaturan angka di komputer (mis. 1.234.567,89).
+  Nominal 1,234.56 maupun 1.234,56, tanda minus / kurung, dan awalan Rp / IDR terbaca. "-" dianggap kosong.
+  Nominal yang tidak bisa dibaca sebagai angka tetap teks dan file-nya ditandai **Perlu dicek**.
 - PDF yang membuat exe error (dan dilewati exe) ditandai **Gagal** di sini dan juga tidak masuk Excel.
 - Bagian UOB memakai parser & penulis Excel dari Converter Rekening Koran UOB tanpa perubahan.
 
-Tambahan yang tidak mengubah isi Excel bawaan:
+Tambahan lain:
 
 - **Cek saldo** di layar (saldo sebelumnya ± mutasi = saldo) untuk menandai baris yang perlu dicek.
-- Opsi **Simpan nominal sebagai angka** (bawaan mati, seperti exe yang menyimpan teks).
 - **PDF berpassword**: password bisa diisi di kartu file. Password hanya dipakai di halaman itu dan tidak disimpan.
 - Saran bank bila PDF tampaknya dari bank lain.
 
@@ -64,6 +68,10 @@ npm run build      → dist/Rekap Mutasi Bank.html
 - `test/diff-bank.js <bank> <pdf…>`: bandingkan baris hasil exe asli vs JS. Butuh Python 3.8 dengan
   pdfplumber 0.11.5 (`PY38=/path/python3.8`) dan isi exe yang sudah diekstrak dengan pyinstxtractor-ng
   (`EXE_DIR=folder`, susunan foldernya ada di `test/py/run_orig.py`).
+- `test/rekap-xlsx.js <bank> <hasil.xlsx> <pdf…>`: buat Excel rekap di Node. Bandingkan dengan Excel buatan exe
+  (`test/py/ref_xlsx.py`) memakai `test/py/cmp_xlsx.py <hasil.xlsx> <referensi.xlsx> numeric`. Perintah ini
+  memeriksa bahwa setiap angka sama dengan teks nominal di Excel exe, dan bahwa format angkanya benar.
 - `test/ui-test.js`, `test/browser/*.js`: uji di browser (Playwright): 5 bank, folder, tarik & lepas, password,
   UOB (dibandingkan dengan aplikasi UOB asli), PDF besar, dan pengecekan tanpa jaringan.
-- `test/py/`: pembuat PDF contoh (data acak/tiruan), pembuat Excel referensi dari exe, dan pembanding Excel.
+- `test/py/`: pembuat PDF contoh (data acak/tiruan; `gen_id_style.py` untuk nominal gaya 1.234,56), pembuat
+  Excel referensi dari exe, dan pembanding Excel.

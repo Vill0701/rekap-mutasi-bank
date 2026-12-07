@@ -1,5 +1,5 @@
-/* Excel hasil rekap untuk BCA/BNI/BRI/Mandiri/Mandiri Kopra (format sama dengan exe)
- * + cek kesinambungan saldo (hanya ditampilkan di layar, tidak mengubah isi Excel). */
+/* Excel hasil rekap untuk BCA/BNI/BRI/Mandiri/Mandiri Kopra (susunan sama dengan exe; nominal ditulis
+ * sebagai angka seperti Excel UOB) + cek kesinambungan saldo (hanya ditampilkan di layar). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
     module.exports = factory();
@@ -18,19 +18,27 @@
   const RE_US = /^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/;
   const RE_ID = /^(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/;
 
+  // Lepas tanda negatif ("-1.000", "(1.000)", "1.000-") dan awalan mata uang ("Rp", "Rp.", "IDR").
   function splitSign(text) {
     let t = String(text).trim();
     let neg = false;
-    if (/^\(.*\)$/.test(t)) {
-      neg = true;
-      t = t.slice(1, -1).trim();
-    }
-    if (/^[-+]/.test(t)) {
-      neg = neg !== (t[0] === "-");
-      t = t.slice(1).trim();
-    } else if (/-$/.test(t)) {
-      neg = !neg;
-      t = t.slice(0, -1).trim();
+    for (let step = 0; step < 4; step++) {
+      const before = t;
+      if (/^\(.*\)$/.test(t)) {
+        neg = !neg;
+        t = t.slice(1, -1).trim();
+      }
+      if (/^[-+]/.test(t)) {
+        neg = neg !== (t[0] === "-");
+        t = t.slice(1).trim();
+      } else if (t.length > 1 && /-$/.test(t)) {
+        neg = !neg;
+        t = t.slice(0, -1).trim();
+      }
+      t = t.replace(/^(?:rp\.?|idr)\s*/i, "");
+      if (t === before) {
+        break;
+      }
     }
     return { neg, t };
   }
@@ -63,8 +71,11 @@
     if (!t) {
       return null;
     }
+    // Pakai gaya angka file ini; bila teks hanya cocok dengan gaya lain (mis. "0.00" di file bergaya
+    // 1.234,56), baca dengan gaya lain itu.
+    const asId = style === "id" ? RE_ID.test(t) || !RE_US.test(t) : !RE_US.test(t) && RE_ID.test(t);
     let s;
-    if (style === "id") {
+    if (asId) {
       if (!RE_ID.test(t)) {
         return null;
       }
@@ -83,6 +94,37 @@
   }
 
   const toCents = v => Math.round(v * 100);
+
+  // Isi sel nominal untuk Excel: kosong, angka, atau (bila tidak bisa dibaca sebagai angka) teks apa adanya.
+  // "-" saja berarti tidak ada nominal.
+  function amountCell(v, style) {
+    if (v === null || v === undefined) {
+      return { kind: "empty" };
+    }
+    const raw = String(v);
+    const t = raw.trim();
+    if (!t || /^[-\u2013\u2014]$/.test(t)) {
+      return { kind: "empty" };
+    }
+    const n = parseAmount(t, style);
+    return n === null ? { kind: "text", text: raw } : { kind: "number", value: n };
+  }
+
+  // Nominal (teks berisi angka) yang tidak bisa dijadikan angka -> tetap teks di Excel, ditampilkan sebagai
+  // peringatan. Teks tanpa angka sama sekali (mis. baris judul "Debit" / "Balance" yang juga ikut di exe)
+  // memang bukan nominal, jadi tidak diperingatkan.
+  function nonNumericAmounts(rows) {
+    const style = fileStyle(rows);
+    const out = [];
+    rows.forEach((r, i) => {
+      for (const c of AMOUNT_COLS) {
+        if (c in r && amountCell(r[c], style).kind === "text" && /\d/.test(String(r[c]))) {
+          out.push({ row: i, col: c, text: String(r[c]) });
+        }
+      }
+    });
+    return out;
+  }
 
   function fileStyle(rows) {
     const texts = [];
@@ -169,8 +211,12 @@
   }
 
   // ---------------------------------------------------------------------------------------
-  // Excel (sama dengan write_xlsx() di exe: 1 sheet, baris judul, nilai teks, lebar kolom)
+  // Excel (susunan sama dengan write_xlsx() di exe: 1 sheet, baris judul, lebar kolom;
+  // bedanya nominal ditulis sebagai angka, dengan format angka seperti Excel UOB)
   // ---------------------------------------------------------------------------------------
+
+  const NUM_FMT = "#,##0;-#,##0;0"; // tanpa desimal (semua nominal bulat), sama dengan UOB untuk IDR
+  const NUM_FMT_DEC = "#,##0.00;-#,##0.00;0.00";
 
   // openpyxl menolak karakter kontrol ini (IllegalCharacterError); di sini dibuang saja.
   const RE_ILLEGAL = /[\x00-\x08\x0b\x0c\x0e-\x1f]/g;
@@ -187,39 +233,44 @@
    * @param ExcelJS  library ExcelJS
    * @param bank     konfigurasi bank (sheet, headers)
    * @param groups   [{rows}] per file PDF, urut seperti exe
-   * @param opts     {numeric: boolean} nominal disimpan sebagai angka
+   * @param opts     {numeric: false} = nominal teks persis seperti exe (dipakai untuk uji); bawaan: angka
    */
   async function buildExcel(ExcelJS, bank, groups, opts = {}) {
+    const numeric = opts.numeric !== false;
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet(bank.sheet);
     ws.addRow(bank.headers);
     const amountIdx = new Set(AMOUNT_COLS.map(h => bank.headers.indexOf(h)).filter(i => i >= 0));
+    const numberCells = [];
+    let decimals = false;
     for (const g of groups) {
-      const style = opts.numeric ? fileStyle(g.rows) : null;
+      const style = numeric ? fileStyle(g.rows) : null;
       for (const r of g.rows) {
         const values = bank.headers.map((h, i) => {
           const v = r[h];
-          if (v === null || v === undefined) {
-            return null;
-          }
-          if (opts.numeric && amountIdx.has(i)) {
-            const n = parseAmount(v, style);
-            if (n !== null) {
-              return n;
+          if (numeric && amountIdx.has(i)) {
+            const c = amountCell(v, style);
+            if (c.kind === "number") {
+              decimals = decimals || toCents(c.value) % 100 !== 0;
+              return c.value;
             }
+            return c.kind === "empty" ? null : cellText(c.text);
           }
-          return cellText(v);
+          return v === null || v === undefined ? null : cellText(v);
         });
         const row = ws.addRow(values);
-        if (opts.numeric) {
-          for (const i of amountIdx) {
-            const cell = row.getCell(i + 1);
-            if (typeof cell.value === "number") {
-              cell.numFmt = "#,##0.00";
-            }
+        for (const i of amountIdx) {
+          const cell = row.getCell(i + 1);
+          if (typeof cell.value === "number") {
+            numberCells.push(cell);
           }
         }
       }
+    }
+    // Format angka seperti Excel UOB: tanpa desimal bila semua nominal bulat, selain itu 2 desimal.
+    const fmt = decimals ? NUM_FMT_DEC : NUM_FMT;
+    for (const cell of numberCells) {
+      cell.numFmt = fmt;
     }
     // Lebar kolom: min(70, max(12, panjang teks terpanjang + 2)) — sama seperti exe.
     bank.headers.forEach((h, i) => {
@@ -235,5 +286,5 @@
     return wb.xlsx.writeBuffer();
   }
 
-  return { buildExcel, checkSaldo, totals, parseAmount, detectStyle, AMOUNT_COLS };
+  return { buildExcel, checkSaldo, totals, parseAmount, amountCell, nonNumericAmounts, detectStyle, AMOUNT_COLS };
 });
