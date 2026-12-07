@@ -1,0 +1,14 @@
+{
+  "name": "converter-mutasi-bank",
+  "version": "1.0.0",
+  "description": "Converter mutasi rekening (PDF) BCA, BNI, BRI, Mandiri, Mandiri Kopra, UOB ke Excel - aplikasi web satu file",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "exceljs": "4.4.0",
+    "pdfjs-dist": "3.11.174",
+    "terser": "^5.51.4"
+  },
+  "private": true
+}

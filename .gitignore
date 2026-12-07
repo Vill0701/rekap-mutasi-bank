@@ -1,0 +1,6 @@
+node_modules/
+build-cache/
+test/.cache/
+__pycache__/
+# zip kode sumber (isinya sudah ada di repo ini)
+dist/*.zip

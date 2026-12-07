@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekap Mutasi Bank → Excel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F3864'/%3E%3Cpath d='M9 8h10l4 4v12H9z' fill='%23fff'/%3E%3Cpath d='M12 16h8M12 19h8M12 22h5' stroke='%231F3864' stroke-width='1.6'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f6fa; --surface: #ffffff; --surface-2: #f8f9fc; --border: #dde2ec; --text: #1b2333; --muted: #5f6b80;
+  --brand: #1f3864; --brand-hover: #2a4a82; --brand-soft: #e8edf7; --on-brand: #ffffff;
+  --ok: #17703a; --ok-soft: #e3f4ea; --warn: #8a5300; --warn-soft: #fdf1dc; --err: #a4161a; --err-soft: #fde7e7;
+  --focus: #3b6fd8; --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 4px 16px rgba(20, 30, 50, .06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #1a2029; --surface-2: #212833; --border: #2f3846; --text: #e6e9ef; --muted: #9aa4b5;
+    --brand: #6d95e0; --brand-hover: #87a8e8; --brand-soft: #1f2c44; --on-brand: #0d1320;
+    --ok: #5fcf8a; --ok-soft: #173325; --warn: #f0b54f; --warn-soft: #3a2c12; --err: #ff8a8a; --err-soft: #3d1a1c;
+    --focus: #87a8e8; --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+main { max-width: 920px; margin: 0 auto; padding: 32px 16px 48px; }
+header h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+header p { margin: 6px 0 0; color: var(--muted); }
+.privacy { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; padding: 4px 10px; border-radius: 999px;
+  background: var(--ok-soft); color: var(--ok); font-size: 13px; font-weight: 600; }
+section.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-top: 20px; box-shadow: var(--shadow); }
+.step { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 16px; }
+.step b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-size: 13px; }
+
+.banks { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.bank { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--surface); }
+.bank:hover { border-color: var(--brand); }
+.bank:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand); }
+.bank input { margin-top: 4px; accent-color: var(--brand); }
+.bank b { display: block; font-size: 15px; }
+.bank small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.35; overflow-wrap: anywhere; }
+.bank-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+
+#drop { border: 2px dashed var(--border); border-radius: 10px; padding: 26px 16px; text-align: center;
+  background: var(--surface-2); transition: border-color .15s, background .15s; }
+#drop.over { border-color: var(--brand); background: var(--brand-soft); }
+#drop .big { font-size: 17px; font-weight: 600; }
+#drop .small { color: var(--muted); font-size: 13px; margin-top: 4px; }
+#drop svg { color: var(--brand); margin-bottom: 6px; }
+.pick { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.hidden-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.disabled-zone { opacity: .55; pointer-events: none; }
+
+.list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.list-head:empty, .list-head[hidden] { display: none; }
+.summary { font-size: 14px; color: var(--muted); }
+.summary b { color: var(--text); }
+button.link { border: 0; background: none; color: var(--brand); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+button.link:hover { background: var(--brand-soft); }
+#files { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+#files:empty { display: none; }
+.file { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+.file-top { display: flex; align-items: center; gap: 10px; }
+.badge { flex: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.err { background: var(--err-soft); color: var(--err); }
+.badge.busy, .badge.wait { background: var(--brand-soft); color: var(--brand); }
+.fname { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.fname small { font-weight: 400; color: var(--muted); }
+.icon-btn { flex: none; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; font-size: 18px; line-height: 1; }
+.icon-btn:hover { background: var(--surface-2); color: var(--err); }
+.meta { margin-top: 6px; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.meta span b { color: var(--text); font-weight: 600; }
+.notes { margin: 8px 0 0; padding: 8px 10px 8px 28px; border-radius: 8px; font-size: 13px; }
+.notes.warn { background: var(--warn-soft); color: var(--warn); }
+.notes.err { background: var(--err-soft); color: var(--err); }
+.notes.info { background: var(--surface-2); color: var(--muted); }
+.notes code { font-size: 12px; overflow-wrap: anywhere; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--brand); font-size: 13px; font-weight: 600; }
+.table-wrap { margin-top: 8px; max-height: 340px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { position: sticky; top: 0; background: var(--brand); color: var(--on-brand); font-weight: 600; white-space: nowrap; }
+td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.nowrap { white-space: nowrap; }
+td.pre { white-space: pre-wrap; }
+tr.bad td { background: var(--err-soft); }
+
+.options { display: grid; gap: 12px; }
+.radio { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.radio:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.radio input { margin-top: 4px; accent-color: var(--brand); }
+.radio small { display: block; color: var(--muted); }
+.combined-name { margin-top: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.combined-name input { flex: 1; min-width: 180px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; cursor: pointer; }
+.check input { margin-top: 4px; accent-color: var(--brand); }
+.check small { display: block; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+button.primary, button.secondary { font: inherit; font-weight: 600; border-radius: 9px; padding: 10px 18px; cursor: pointer; }
+button.primary { background: var(--brand); color: var(--on-brand); border: 1px solid var(--brand); }
+button.primary:hover:not(:disabled) { background: var(--brand-hover); }
+button.secondary { background: var(--surface); color: var(--brand); border: 1px solid var(--border); }
+button.secondary:hover:not(:disabled) { border-color: var(--brand); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bank:has(input:focus-visible), .radio:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+#status { margin-top: 12px; font-size: 14px; color: var(--muted); min-height: 1.5em; }
+#status.ok { color: var(--ok); } #status.err { color: var(--err); }
+footer { margin-top: 28px; color: var(--muted); font-size: 12.5px; }
+footer details summary { color: var(--muted); }
+footer ul { margin: 6px 0 0; padding-left: 20px; }
+@media (max-width: 520px) { main { padding-top: 20px; } header h1 { font-size: 20px; } section.card { padding: 16px; } }
+.pw-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.pw-form input { flex: 0 1 260px; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: var(--surface); color: var(--text); }
+.pw-form button { padding: 8px 14px; }
+</style>
+<script data-inline src="../node_modules/pdfjs-dist/build/pdf.min.js"></script>
+<script data-inline-worker></script>
+<script data-inline src="../node_modules/exceljs/dist/exceljs.min.js"></script>
+<script data-inline-json="PM_AFM" src="afm-metrics.json"></script>
+<script data-inline src="pdfplumber.js"></script>
+<script data-inline src="banks.js"></script>
+<script data-inline src="rekap.js"></script>
+<script data-inline src="uob/parser.js"></script>
+<script data-inline src="uob/excel.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rekap Mutasi Bank → Excel</h1>
+    <p>Ubah PDF mutasi / rekening koran <b>BCA, BNI, BRI, Mandiri, Mandiri Kopra</b> dan <b>UOB</b> menjadi file Excel.</p>
+    <div class="privacy">🔒 File diproses di komputer Anda, tidak di-upload ke mana pun</div>
+  </header>
+
+  <section class="card" aria-labelledby="step1">
+    <h2 class="step" id="step1"><b>1</b> Pilih bank</h2>
+    <div class="banks" role="radiogroup" aria-labelledby="step1">
+      <label class="bank"><input type="radio" name="bank" value="bca"><span><b>BCA</b><small>sama dengan exe BCA v1</small></span></label>
+      <label class="bank"><input type="radio" name="bank" value="bni"><span><b>BNI</b><small>sama dengan exe BNI v1</small></span></label>
+      <label class="bank"><input type="radio" name="bank" value="bri"><span><b>BRI</b><small>sama dengan exe BRI v1</small></span></label>
+      <label class="bank"><input type="radio" name="bank" value="mandiri"><span><b>Mandiri</b><small>sama dengan exe Mandiri v1</small></span></label>
+      <label class="bank"><input type="radio" name="bank" value="kopra"><span><b>Mandiri Kopra</b><small>sama dengan exe Mandiri v3.2</small></span></label>
+      <label class="bank"><input type="radio" name="bank" value="uob"><span><b>UOB</b><small>Account Activities dari UOB Infinity</small></span></label>
+    </div>
+    <p class="bank-note" id="bank-note">Pilih bank dulu, lalu masukkan PDF-nya. Bank bisa diganti kapan saja (PDF akan dibaca ulang).</p>
+  </section>
+
+  <section class="card" aria-labelledby="step2">
+    <h2 class="step" id="step2"><b>2</b> Masukkan file PDF</h2>
+    <div id="drop">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <div class="big">Tarik &amp; lepas PDF atau folder di sini</div>
+      <div class="small">Bisa banyak file sekaligus. Folder dibaca beserta subfoldernya, seperti exe.</div>
+      <div class="pick">
+        <button type="button" class="primary" id="btn-files">Pilih file PDF</button>
+        <button type="button" class="secondary" id="btn-dir">Pilih folder</button>
+      </div>
+      <input id="file-input" class="hidden-input" type="file" accept="application/pdf,.pdf" multiple tabindex="-1" aria-hidden="true">
+      <input id="dir-input" class="hidden-input" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+    </div>
+    <div class="list-head" id="list-head" hidden>
+      <span class="summary" id="summary" aria-live="polite"></span>
+      <button type="button" class="link" id="btn-clear">Kosongkan daftar</button>
+    </div>
+    <ul id="files"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="step3">
+    <h2 class="step" id="step3"><b>3</b> Buat Excel</h2>
+    <div class="options" role="radiogroup" aria-labelledby="step3">
+      <label class="radio">
+        <input type="radio" name="mode" value="combined">
+        <span><span id="mode-combined-title">Gabungkan semua PDF ke satu file Excel</span><small id="mode-combined-desc"></small>
+          <span class="combined-name"><span>Nama file:</span><input id="combined-name" aria-label="Nama file Excel gabungan"></span>
+        </span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="mode" value="separate">
+        <span>Satu file Excel per PDF<small id="mode-separate-desc">Nama Excel mengikuti nama PDF.</small></span>
+      </label>
+    </div>
+    <label class="check" id="numeric-wrap">
+      <input type="checkbox" id="opt-numeric">
+      <span>Simpan nominal (Mutasi DB, Mutasi CR, Saldo) sebagai angka
+        <small>Exe asli menyimpannya sebagai teks. Centang agar kolom nominal bisa langsung dijumlah di Excel.</small></span>
+    </label>
+    <div class="actions">
+      <button class="primary" id="btn-download" disabled>Unduh Excel</button>
+      <button class="secondary" id="btn-folder" disabled hidden>Simpan ke folder…</button>
+    </div>
+    <div id="status" role="status"></div>
+  </section>
+
+  <footer>
+    <details>
+      <summary>Tentang hasil Excel</summary>
+      <ul>
+        <li><b>BCA, BNI, BRI, Mandiri, Mandiri Kopra</b>: cara membaca PDF disalin persis dari program exe
+          (pdfplumber), jadi isi Excel sama: satu sheet (mis. <i>Mutasi BCA</i>), kolom NAMA FILE, Tanggal, Keterangan,
+          Mutasi, Saldo, dan nama file bawaan <i>Hasil Rekap.xlsx</i>.</li>
+        <li>PDF yang gagal dibaca exe juga ditandai <b>Gagal</b> di sini dan tidak ikut masuk Excel, sama seperti exe.</li>
+        <li><b>Cek saldo</b> (saldo sebelumnya ± mutasi = saldo) hanya ditampilkan di layar sebagai bantuan pengecekan;
+          isi Excel tidak diubah.</li>
+        <li><b>UOB</b>: Excel berisi sheet Ringkasan dan sheet transaksi dengan kolom Cek Saldo.</li>
+        <li>PDF yang dikunci password bisa dibuka dengan mengisi password-nya di kartu file (exe tidak bisa membuka
+          PDF seperti ini). Password hanya dipakai di halaman ini dan tidak disimpan.</li>
+        <li>PDF hasil scan (gambar) tidak bisa dibaca; gunakan PDF asli hasil download dari internet banking.</li>
+      </ul>
+    </details>
+  </footer>
+</main>
+<script data-inline src="app.js"></script>
+</body>
+</html>
