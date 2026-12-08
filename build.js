@@ -1,6 +1,7 @@
 // Gabungkan src/index.html + semua script (pdf.js, worker yang di-patch, ExcelJS, parser) menjadi SATU file HTML
 // yang bisa langsung dibuka di browser, tanpa instalasi dan tanpa internet.
 // Pemakaian: npm run build   ->   dist/Rekap Mutasi Bank.html
+//                               + index.html (salinan yang sama, halaman GitHub Pages)
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -9,6 +10,7 @@ const { patchWorker } = require("./worker-patch.js");
 
 const SRC = path.join(__dirname, "src");
 const OUT = path.join(__dirname, "dist", "Rekap Mutasi Bank.html");
+const PAGES = path.join(__dirname, "index.html"); // GitHub Pages: Deploy from a branch, main, / (root)
 const CACHE = path.join(__dirname, "build-cache");
 
 const escapeScript = code => code.replace(/<\/script/gi, "<\\/script");
@@ -45,7 +47,9 @@ async function patchedWorkerMin() {
   }
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, html);
+  fs.writeFileSync(PAGES, html);
   console.log(`OK: ${path.relative(__dirname, OUT)} (${(fs.statSync(OUT).size / 1024 / 1024).toFixed(1)} MB)`);
+  console.log(`OK: ${path.relative(__dirname, PAGES)} (salinan untuk GitHub Pages)`);
 })().catch(e => {
   console.error(e);
   process.exit(1);

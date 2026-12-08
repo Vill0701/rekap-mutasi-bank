@@ -54,7 +54,7 @@ Butuh [Node.js](https://nodejs.org) (hanya untuk developer).
 
 ```
 npm install
-npm run build      → dist/Rekap Mutasi Bank.html
+npm run build      → dist/Rekap Mutasi Bank.html  (+ index.html, salinan yang sama)
 ```
 
 - `src/pdfplumber.js`: tiruan pdfplumber/pdfminer di atas pdf.js (chars, lines, rects, curves, crop,
@@ -65,9 +65,10 @@ npm run build      → dist/Rekap Mutasi Bank.html
 - `src/uob/`: parser & Excel UOB, `src/app.js` + `src/index.html`: tampilan
 - `build.js`: menggabungkan semuanya (termasuk library) menjadi satu file HTML
 
-Versi online diterbitkan otomatis oleh `.github/workflows/pages.yml` setiap ada push ke `main`. Yang diterbitkan adalah
-`dist/Rekap Mutasi Bank.html` yang ada di repo (tidak di-build ulang), jadi jalankan `npm run build` dan commit
-`dist/` bersama perubahan kode. Pengaturan repo yang dibutuhkan: Settings → Pages → Source: **GitHub Actions**.
+Versi online: GitHub Pages menerbitkan isi branch `main` setiap ada push (Settings → Pages → *Deploy from a branch*,
+`main`, `/ (root)`). Halaman depannya adalah `index.html` di root, salinan persis `dist/Rekap Mutasi Bank.html`
+yang juga ditulis oleh `npm run build`. Jadi setelah mengubah kode, jalankan `npm run build` lalu commit `dist/` dan
+`index.html` bersama-sama. `.nojekyll` membuat GitHub Pages menyajikan file apa adanya (tanpa Jekyll).
 
 ### Pengujian
 
