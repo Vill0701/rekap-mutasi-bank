@@ -14,14 +14,17 @@ Mandiri Kopra** dan **UOB** menjadi Excel. Halaman ini menggantikan:
 
 ## Pemakaian (tanpa instalasi)
 
-1. Buka **`dist/Rekap Mutasi Bank.html`** dengan klik dua kali (Chrome / Edge / Firefox).
-2. **Pilih bank.**
-3. **Masukkan PDF**: *Pilih file PDF*, *Pilih folder* (subfolder ikut dibaca, seperti exe), atau tarik & lepas.
-   Tiap PDF langsung dibaca dan diberi status **OK** / **Perlu dicek** / **Gagal** / **Terkunci**.
-4. Klik **Unduh Excel**. Di Chrome/Edge ada juga **Simpan ke folder…** untuk memilih folder tujuan.
+Buka versi online **https://vill0701.github.io/rekap-mutasi-bank/**, atau klik dua kali file
+**`dist/Rekap Mutasi Bank.html`** (Chrome / Edge / Firefox). Isi keduanya sama.
 
-Cukup bagikan satu file `.html` itu. Tidak perlu Python, tidak perlu internet, dan PDF **tidak di-upload** ke mana
-pun: semua proses berjalan di browser komputer pengguna.
+1. **Pilih bank.**
+2. **Masukkan PDF**: *Pilih file PDF*, *Pilih folder* (subfolder ikut dibaca, seperti exe), atau tarik & lepas.
+   Tiap PDF langsung dibaca dan diberi status **OK** / **Perlu dicek** / **Gagal** / **Terkunci**.
+3. Klik **Unduh Excel**. Di Chrome/Edge ada juga **Simpan ke folder…** untuk memilih folder tujuan.
+
+Baik versi online maupun file HTML, PDF **tidak di-upload** ke mana pun: semua proses berjalan di browser komputer
+pengguna. Halaman online hanya diunduh sekali saat dibuka. File `.html` bisa dipakai tanpa internet dan cukup
+dibagikan satu file itu. Tidak perlu Python.
 
 ## Hasil sama dengan exe, nominal berupa angka
 
@@ -61,6 +64,10 @@ npm run build      → dist/Rekap Mutasi Bank.html
 - `src/banks.js`: parser 5 bank (port dari exe), `src/rekap.js`: Excel + cek saldo
 - `src/uob/`: parser & Excel UOB, `src/app.js` + `src/index.html`: tampilan
 - `build.js`: menggabungkan semuanya (termasuk library) menjadi satu file HTML
+
+Versi online diterbitkan otomatis oleh `.github/workflows/pages.yml` setiap ada push ke `main`. Yang diterbitkan adalah
+`dist/Rekap Mutasi Bank.html` yang ada di repo (tidak di-build ulang), jadi jalankan `npm run build` dan commit
+`dist/` bersama perubahan kode. Pengaturan repo yang dibutuhkan: Settings → Pages → Source: **GitHub Actions**.
 
 ### Pengujian
 
